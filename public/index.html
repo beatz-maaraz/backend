@@ -3,241 +3,436 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='8' rx='2' ry='2'%3E%3C/rect%3E%3Crect x='2' y='14' width='20' height='8' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='6' y1='6' x2='6.01' y2='6'%3E%3C/line%3E%3Cline x1='6' y1='18' x2='6.01' y2='18'%3E%3C/line%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='3' width='20' height='7' rx='2'/%3E%3Crect x='2' y='14' width='20' height='7' rx='2'/%3E%3Cpath d='M6 6.5h.01M6 17.5h.01M10 6.5h8M10 17.5h8'/%3E%3C/svg%3E" />
   <title>Backend Server Status &amp; Connected Devices</title>
-  
+
   <style>
     :root {
-      --bg: #0b0f19;
-      --card-bg: #151d30;
-      --card-border: #24304f;
-      --text-main: #f1f5f9;
+      --bg: #070b14;
+      --bg-elevated: #0d1424;
+      --card-bg: rgba(15, 23, 42, 0.82);
+      --card-inner: rgba(10, 15, 29, 0.78);
+      --card-border: rgba(148, 163, 184, 0.14);
+      --card-border-hover: rgba(56, 189, 248, 0.4);
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
       --green: #10b981;
-      --green-glow: rgba(16, 185, 129, 0.35);
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --green-border: rgba(16, 185, 129, 0.35);
+      --green-glow: rgba(16, 185, 129, 0.25);
+
       --red: #ef4444;
-      --red-glow: rgba(239, 68, 68, 0.35);
-      --accent: #3b82f6;
-      --purple: #8b5cf6;
-      --teal: #14b8a6;
-      --amber: #f59e0b;
-      --amber-glow: rgba(245, 158, 11, 0.3);
-      --cyan: #06b6d4;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(239, 68, 68, 0.35);
+      --red-glow: rgba(239, 68, 68, 0.25);
+
+      --blue: #38bdf8;
+      --blue-deep: #3b82f6;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --blue-border: rgba(56, 189, 248, 0.35);
+
+      --purple: #a78bfa;
+      --purple-soft: rgba(139, 92, 246, 0.15);
+      --purple-border: rgba(139, 92, 246, 0.38);
+
+      --teal: #2dd4bf;
+      --teal-soft: rgba(20, 184, 166, 0.15);
+      --teal-border: rgba(20, 184, 166, 0.38);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.4);
+      --amber-glow: rgba(245, 158, 11, 0.22);
+
+      --indigo: #818cf8;
+      --indigo-soft: rgba(99, 102, 241, 0.15);
+      --indigo-border: rgba(99, 102, 241, 0.38);
+
+      --radius-lg: 18px;
+      --radius-md: 13px;
+      --radius-sm: 9px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     body {
       background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(139, 92, 246, 0.08), transparent 55%),
+        radial-gradient(ellipse 50% 35% at 10% 90%, rgba(16, 185, 129, 0.07), transparent 55%);
       color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 32px 16px;
-      position: relative;
+      padding: 32px 16px 48px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg.icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
     }
 
     .container {
       width: 100%;
-      max-width: 780px;
+      max-width: 860px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     /* Main Status Banner */
     .status-card {
       background: var(--card-bg);
-      border: 2px solid var(--card-border);
-      border-radius: 16px;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 26px 26px 24px;
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.65);
       transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      opacity: 0.85;
+      transition: background 0.3s ease;
     }
 
     .status-card.online {
-      border-color: var(--green);
-      box-shadow: 0 0 30px var(--green-glow);
+      border-color: var(--green-border);
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.65), 0 0 36px -12px var(--green-glow);
     }
 
     .status-card.offline {
-      border-color: var(--red);
-      box-shadow: 0 0 30px var(--red-glow);
+      border-color: var(--red-border);
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.65), 0 0 36px -12px var(--red-glow);
+    }
+
+    .status-card.offline::after {
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+    }
+
+    .status-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .status-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .main-title-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      box-shadow: 0 0 24px -4px var(--green-glow);
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .status-card.offline .main-title-icon {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: var(--red);
+      box-shadow: 0 0 24px -4px var(--red-glow);
+    }
+
+    .status-heading-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .main-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.4px;
+      line-height: 1.2;
+    }
+
+    .sub-title {
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .badge-container {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      background: rgba(16, 185, 129, 0.15);
-      padding: 6px 16px;
-      border-radius: 50px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+      gap: 8px;
+      background: var(--green-soft);
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--green-border);
       transition: all 0.3s ease;
     }
 
     .status-card.offline .badge-container {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: rgba(239, 68, 68, 0.3);
+      background: var(--red-soft);
+      border-color: var(--red-border);
     }
 
     .pulse-dot {
-      width: 12px;
-      height: 12px;
+      width: 9px;
+      height: 9px;
       background: var(--green);
       border-radius: 50%;
-      box-shadow: 0 0 10px var(--green);
-      animation: pulse 1.6s infinite ease-in-out;
+      box-shadow: 0 0 0 0 var(--green-glow);
+      animation: pulseRing 2s infinite;
     }
 
     .status-card.offline .pulse-dot {
       background: var(--red);
-      box-shadow: 0 0 10px var(--red);
+      box-shadow: none;
       animation: none;
     }
 
-    @keyframes pulse {
-      0%, 100% {
-        transform: scale(1);
-        opacity: 1;
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
       }
-      50% {
-        transform: scale(1.3);
-        opacity: 0.6;
+      70% {
+        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
       }
     }
 
     .status-badge-text {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
       color: var(--green);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .status-card.offline .status-badge-text {
       color: var(--red);
     }
 
-    .main-title {
-      font-size: 28px;
-      font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 6px;
-      letter-spacing: -0.5px;
+    .latency-pill {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    .main-title-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: var(--green);
-      box-shadow: 0 0 16px var(--green-glow);
-      transition: all 0.3s ease;
-      flex-shrink: 0;
-    }
-
-    .status-card.offline .main-title-icon {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: rgba(239, 68, 68, 0.35);
-      color: var(--red);
-      box-shadow: 0 0 16px var(--red-glow);
-    }
-
-    .sub-title {
-      color: var(--text-muted);
-      font-size: 14px;
-      line-height: 1.5;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 6px 11px;
+      border-radius: 999px;
     }
 
     /* Stats Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
 
     .stat-card {
       background: var(--card-bg);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .stat-card:hover {
+      border-color: var(--card-border-hover);
+      transform: translateY(-1px);
     }
 
     .stat-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .stat-label {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.55px;
       color: var(--text-muted);
-      display: inline-flex;
+    }
+
+    .stat-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.green {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .stat-icon.blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .stat-icon.purple {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border: 1px solid var(--purple-border);
+    }
+
+    .stat-icon.teal {
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .stat-value {
       font-size: 17px;
       font-weight: 700;
-      color: #ffffff;
-      word-break: break-all;
+      color: var(--text-main);
+      word-break: break-word;
+      line-height: 1.25;
     }
 
-    /* Server Actions Card */
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: -4px;
+    }
+
+    .icon-btn-mini {
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      border-radius: 7px;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn-mini:hover {
+      background: var(--blue-soft);
+      border-color: var(--blue-border);
+      color: var(--blue);
+    }
+
+    /* Server Controls Card */
     .control-card {
-      background: linear-gradient(180deg, #18223a 0%, #151d30 100%);
-      border: 1px solid #2d3b5e;
-      border-radius: 14px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .control-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .control-title {
       font-size: 13px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #e2e8f0;
-      display: flex;
+      letter-spacing: 0.55px;
+      color: var(--text-secondary);
+      display: inline-flex;
       align-items: center;
       gap: 8px;
+    }
+
+    .control-title-icon {
+      color: var(--blue);
+    }
+
+    .last-check {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(148, 163, 184, 0.08);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
     }
 
     .buttons-row {
@@ -247,17 +442,18 @@
     }
 
     .btn {
-      padding: 9px 16px;
-      border-radius: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       font-size: 13px;
       font-weight: 600;
+      font-family: inherit;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       transition: all 0.2s ease;
       outline: none;
-      border: none;
+      border: 1px solid transparent;
       user-select: none;
     }
 
@@ -265,47 +461,56 @@
       transform: scale(0.97);
     }
 
+    .btn:focus-visible {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue);
+    }
+
     .btn-restart {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(245, 158, 11, 0.2) 100%);
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      color: #fbbf24;
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
     }
 
     .btn-restart:hover {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(245, 158, 11, 0.35) 100%);
-      border-color: #f59e0b;
-      box-shadow: 0 0 16px var(--amber-glow);
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--amber);
+      box-shadow: 0 0 18px var(--amber-glow);
     }
 
     .btn-reset {
-      background: rgba(99, 102, 241, 0.15);
-      border: 1px solid rgba(99, 102, 241, 0.4);
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
       color: #a5b4fc;
     }
 
     .btn-reset:hover {
-      background: rgba(99, 102, 241, 0.25);
-      border-color: #818cf8;
-      box-shadow: 0 0 16px rgba(99, 102, 241, 0.25);
+      background: rgba(99, 102, 241, 0.26);
+      border-color: var(--indigo);
+      box-shadow: 0 0 18px rgba(99, 102, 241, 0.22);
     }
 
     .btn-check {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+      border-color: rgba(148, 163, 184, 0.24);
     }
 
     .btn-check:hover {
-      background: #334155;
-      border-color: #475569;
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(148, 163, 184, 0.45);
     }
 
-    /* Connected Devices Section */
+    .btn-check.spinning svg {
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Section Cards */
     .section-card {
       background: var(--card-bg);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 22px;
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -315,64 +520,96 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 14px;
+      gap: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      padding-bottom: 13px;
+      flex-wrap: wrap;
     }
 
     .section-title {
       font-size: 15px;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--text-main);
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .device-count-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 12px;
-      border-radius: 20px;
-      background: rgba(59, 130, 246, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(59, 130, 246, 0.3);
+    .section-title-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      color: var(--blue);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+    }
+
+    .header-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .device-count-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .refresh-pill {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
 
-    /* Active Connection Flow Graphic */
+    .refresh-pill.live {
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: var(--green-border);
+    }
+
+    /* Active Connection Flow Banner */
     .connection-flow-banner {
-      background: linear-gradient(90deg, rgba(20, 184, 166, 0.12) 0%, rgba(59, 130, 246, 0.16) 50%, rgba(139, 92, 246, 0.12) 100%);
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(20, 184, 166, 0.11) 0%, rgba(56, 189, 248, 0.14) 50%, rgba(139, 92, 246, 0.11) 100%);
+      border: 1px solid var(--blue-border);
+      border-radius: var(--radius-md);
       padding: 16px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
 
     .flow-node {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
 
     .flow-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -380,74 +617,77 @@
     }
 
     .flow-icon.mobile {
-      background: rgba(20, 184, 166, 0.25);
-      color: #2dd4bf;
-      border: 1px solid rgba(20, 184, 166, 0.5);
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
     }
 
     .flow-icon.pc {
-      background: rgba(139, 92, 246, 0.25);
-      color: #c084fc;
-      border: 1px solid rgba(139, 92, 246, 0.5);
+      background: var(--purple-soft);
+      color: var(--purple);
+      border: 1px solid var(--purple-border);
     }
 
     .flow-meta {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
     }
 
     .flow-meta .name {
       font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .flow-meta .sub {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-muted);
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
     .flow-link {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      flex-grow: 1;
-      max-width: 260px;
-      padding: 0 12px;
+      gap: 6px;
+      flex: 1;
+      max-width: 240px;
+      min-width: 140px;
     }
 
     .flow-room-badge {
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      color: #fcd34d;
-      font-size: 11px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 20px;
+      padding: 4px 11px;
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      letter-spacing: 0.3px;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.2s, transform 0.15s;
     }
 
     .flow-room-badge:hover {
-      background: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.28);
+      transform: translateY(-1px);
     }
 
     .flow-line {
       width: 100%;
       height: 2px;
-      background: linear-gradient(90deg, #14b8a6, #3b82f6, #8b5cf6);
+      background: linear-gradient(90deg, var(--teal), var(--blue), var(--purple));
       position: relative;
       border-radius: 2px;
-      margin-top: 4px;
     }
 
     .flow-pulse {
@@ -458,70 +698,72 @@
       height: 8px;
       background: #ffffff;
       border-radius: 50%;
-      box-shadow: 0 0 8px #ffffff;
+      box-shadow: 0 0 10px #ffffff;
       animation: signalMove 2s infinite ease-in-out;
     }
 
     @keyframes signalMove {
       0% { left: 0%; opacity: 0; }
-      20% { opacity: 1; }
-      80% { opacity: 1; }
-      100% { left: 100%; opacity: 0; }
+      18% { opacity: 1; }
+      82% { opacity: 1; }
+      100% { left: calc(100% - 8px); opacity: 0; }
     }
 
-    /* Device Cards Container */
+    /* Device Cards */
     .devices-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .device-card {
-      background: #0d1322;
-      border: 1px solid #1e293f;
-      border-radius: 12px;
-      padding: 16px 18px;
+      background: var(--card-inner);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 14px;
       transition: all 0.2s ease;
       position: relative;
       overflow: hidden;
     }
 
     .device-card::before {
-      content: '';
+      content: "";
       position: absolute;
       left: 0;
       top: 0;
       bottom: 0;
-      width: 4px;
+      width: 3.5px;
     }
 
     .device-card.laptop-card::before {
-      background: #8b5cf6;
+      background: var(--purple);
     }
 
     .device-card.mobile-card::before {
-      background: #14b8a6;
+      background: var(--teal);
     }
 
     .device-card:hover {
-      border-color: #3b82f6;
-      background: #111a2e;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      border-color: var(--blue-border);
+      background: rgba(17, 26, 46, 0.92);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
     }
 
     .device-info-group {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 15px;
+      min-width: 0;
     }
 
     .device-icon-box {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 12px;
       display: flex;
       align-items: center;
@@ -530,65 +772,66 @@
     }
 
     .device-icon-box.laptop {
-      background: rgba(139, 92, 246, 0.15);
-      border: 1px solid rgba(139, 92, 246, 0.4);
-      color: #c084fc;
+      background: var(--purple-soft);
+      border: 1px solid var(--purple-border);
+      color: var(--purple);
     }
 
     .device-icon-box.mobile {
-      background: rgba(20, 184, 166, 0.15);
-      border: 1px solid rgba(20, 184, 166, 0.4);
-      color: #2dd4bf;
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
     }
 
     .device-details {
       display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 0;
     }
 
     .device-title-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .device-name-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
       letter-spacing: -0.2px;
     }
 
     .tag {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 3px 8px;
       border-radius: 6px;
-      letter-spacing: 0.3px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
 
     .tag.laptop {
-      background: rgba(139, 92, 246, 0.2);
+      background: var(--purple-soft);
       color: #d8b4fe;
-      border: 1px solid rgba(139, 92, 246, 0.4);
+      border: 1px solid var(--purple-border);
     }
 
     .tag.mobile {
-      background: rgba(20, 184, 166, 0.2);
+      background: var(--teal-soft);
       color: #5eead4;
-      border: 1px solid rgba(20, 184, 166, 0.4);
+      border: 1px solid var(--teal-border);
     }
 
     .tag.room {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
       cursor: pointer;
+      transition: background 0.15s ease;
     }
 
     .tag.room:hover {
@@ -596,15 +839,15 @@
     }
 
     .tag.paired-host {
-      background: rgba(59, 130, 246, 0.2);
+      background: var(--blue-soft);
       color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.4);
+      border: 1px solid var(--blue-border);
     }
 
     .tag.host {
-      background: rgba(16, 185, 129, 0.2);
+      background: var(--green-soft);
       color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid var(--green-border);
     }
 
     .device-meta {
@@ -612,7 +855,7 @@
       color: var(--text-muted);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -626,7 +869,8 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 6px;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .status-indicator {
@@ -639,8 +883,8 @@
     }
 
     .live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--green);
       box-shadow: 0 0 8px var(--green);
@@ -648,40 +892,139 @@
 
     .device-badge-sub {
       font-size: 11px;
-      color: #64748b;
+      color: var(--text-dim);
     }
 
-    /* Empty state */
+    /* Empty State */
     .empty-state {
       text-align: center;
-      padding: 32px 20px;
+      padding: 34px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      background: #0d1322;
-      border: 1px dashed #24304f;
-      border-radius: 12px;
+      background: var(--card-inner);
+      border: 1px dashed rgba(148, 163, 184, 0.22);
+      border-radius: var(--radius-md);
     }
 
     .empty-icons {
       display: flex;
-      gap: 16px;
-      color: #475569;
-      margin-bottom: 4px;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .empty-icon-chip {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .empty-icon-link {
+      color: var(--text-dim);
+      opacity: 0.7;
     }
 
     .empty-title {
       font-size: 15px;
       font-weight: 700;
-      color: #cbd5e1;
+      color: var(--text-secondary);
     }
 
     .empty-sub {
       font-size: 13px;
-      color: #64748b;
-      max-width: 440px;
-      line-height: 1.5;
+      color: var(--text-dim);
+      max-width: 460px;
+      line-height: 1.55;
+    }
+
+    /* Live Logs */
+    .logs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .logs-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .logs-list::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-inner);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .log-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .log-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .log-icon.connect {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .log-icon.disconnect {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .log-icon.pair {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .log-icon.default {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .log-msg {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-time {
+      color: var(--text-dim);
+      font-size: 11px;
+      flex-shrink: 0;
     }
 
     /* Endpoints & Links */
@@ -695,72 +1038,93 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #0d1322;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      border: 1px solid #1c263e;
+      gap: 10px;
+      background: var(--card-inner);
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: border-color 0.2s ease;
+    }
+
+    .endpoint-item:hover {
+      border-color: rgba(148, 163, 184, 0.28);
     }
 
     .endpoint-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .method {
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
+      letter-spacing: 0.4px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      min-width: 44px;
+      text-align: center;
     }
 
     .method.get {
-      background: #064e3b;
+      background: var(--green-soft);
       color: #34d399;
+      border: 1px solid var(--green-border);
     }
 
     .method.post {
-      background: #78350f;
-      color: #fcd34d;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
     }
 
     .method.ws {
-      background: #4c1d95;
-      color: #c084fc;
+      background: var(--purple-soft);
+      color: var(--purple);
+      border: 1px solid var(--purple-border);
     }
 
     .endpoint-path {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      color: #e2e8f0;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .endpoint-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .endpoint-link {
-      color: var(--accent);
+      color: var(--blue);
       text-decoration: none;
       font-size: 12px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
     }
 
     .endpoint-link:hover {
-      text-decoration: underline;
-    }
-
-    .last-check {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      background: var(--blue-soft);
     }
 
     .footer {
       text-align: center;
       font-size: 12px;
-      color: #64748b;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 6px;
     }
 
     /* Toast Notification */
@@ -768,21 +1132,22 @@
       position: fixed;
       bottom: 24px;
       left: 50%;
-      transform: translateX(-50%) translateY(100px);
-      background: #1e293b;
-      color: #ffffff;
-      padding: 12px 24px;
-      border-radius: 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      border: 1px solid #334155;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: var(--text-main);
+      padding: 11px 18px;
+      border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.24);
       font-size: 13px;
       font-weight: 600;
       display: flex;
       align-items: center;
       gap: 10px;
       opacity: 0;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 999;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 1200;
     }
 
     .toast.show {
@@ -790,23 +1155,21 @@
       opacity: 1;
     }
 
-    /* Fullscreen Restart Overlay */
+    /* Overlays & Confirmation Modal */
     .overlay {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(11, 15, 25, 0.88);
+      inset: 0;
+      background: rgba(7, 11, 20, 0.84);
       backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      padding: 16px;
+      z-index: 1100;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.25s ease;
     }
 
     .overlay.show {
@@ -815,24 +1178,90 @@
     }
 
     .overlay-box {
-      background: var(--card-bg);
-      border: 2px solid var(--amber);
-      border-radius: 18px;
-      padding: 36px 32px;
+      background: #0f172a;
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7), 0 0 40px var(--amber-glow);
-      max-width: 440px;
-      width: 90%;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), 0 0 40px -10px var(--amber-glow);
+      max-width: 420px;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: 14px;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
       gap: 16px;
+      transform: scale(0.96);
+      transition: transform 0.22s ease;
+    }
+
+    .overlay.show .modal-box {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-icon.amber {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+    }
+
+    .modal-icon.indigo {
+      background: var(--indigo-soft);
+      border: 1px solid var(--indigo-border);
+      color: var(--indigo);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
     }
 
     .spinner {
-      width: 48px;
-      height: 48px;
-      border: 4px solid rgba(245, 158, 11, 0.2);
+      width: 44px;
+      height: 44px;
+      border: 3.5px solid rgba(245, 158, 11, 0.2);
       border-top-color: var(--amber);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -845,15 +1274,59 @@
     }
 
     .overlay-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--text-main);
     }
 
     .overlay-desc {
       font-size: 13px;
       color: var(--text-muted);
-      line-height: 1.5;
+      line-height: 1.55;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .connection-flow-banner {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+      }
+
+      .flow-node {
+        justify-content: center;
+      }
+
+      .flow-link {
+        max-width: 100%;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .device-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .device-status-badge {
+        align-items: flex-start;
+        flex-direction: row;
+        gap: 10px;
+      }
+
+      .buttons-row .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
     }
   </style>
 </head>
@@ -861,128 +1334,171 @@
   <div class="container">
     <!-- Main Server Status Banner -->
     <div id="mainCard" class="status-card online">
-      <div class="badge-container">
-        <span class="pulse-dot"></span>
-        <span id="badgeText" class="status-badge-text">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-          Server is Running
-        </span>
+      <div class="status-top-row">
+        <div class="status-brand">
+          <div id="mainTitleIcon" class="main-title-icon">
+            <!-- Server Rack Icon -->
+            <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="8" rx="2"/>
+              <rect x="2" y="13" width="20" height="8" rx="2"/>
+              <line x1="6" y1="7" x2="6.01" y2="7"/>
+              <line x1="6" y1="17" x2="6.01" y2="17"/>
+              <line x1="10" y1="7" x2="17" y2="7"/>
+              <line x1="10" y1="17" x2="17" y2="17"/>
+            </svg>
+          </div>
+          <div class="status-heading-wrap">
+            <h1 id="mainTitleText" class="main-title">Server Online</h1>
+            <p id="subTitle" class="sub-title">The backend relay server is active and ready for connections.</p>
+          </div>
+        </div>
+
+        <div class="status-pills">
+          <div class="badge-container">
+            <span class="pulse-dot"></span>
+            <span id="badgeText" class="status-badge-text">
+              <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Running
+            </span>
+          </div>
+          <span id="latencyPill" class="latency-pill mono">
+            <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span id="latencyValue">-- ms</span>
+          </span>
+        </div>
       </div>
-      <h1 id="mainTitle" class="main-title">
-        <span id="mainTitleIcon" class="main-title-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
-            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
-            <line x1="6" y1="6" x2="6.01" y2="6"/>
-            <line x1="6" y1="18" x2="6.01" y2="18"/>
-            <line x1="18" y1="6" x2="18.01" y2="6"/>
-            <line x1="18" y1="18" x2="18.01" y2="18"/>
-          </svg>
-        </span>
-        <span id="mainTitleText">Server Online</span>
-      </h1>
-      <p id="subTitle" class="sub-title">The backend relay server is active, healthy, and accepting incoming connections.</p>
     </div>
 
     <!-- Quick Stats Grid -->
     <div class="grid">
       <div class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22 4 12 14.01 9 11.01"/>
+          <span class="stat-label">Health Status</span>
+          <span class="stat-icon green">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
             </svg>
-            Health Status
           </span>
         </div>
-        <span id="statStatus" class="stat-value" style="color: var(--green);">200 OK</span>
+        <div class="stat-value-row">
+          <span id="statStatus" class="stat-value" style="color: var(--green);">200 OK</span>
+        </div>
+        <span class="stat-sub">HTTP &amp; Socket.IO Ready</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="2" y1="12" x2="22" y2="12"/>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          <span class="stat-label">Server Host IP</span>
+          <span class="stat-icon blue">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
             </svg>
-            Server Host IP
           </span>
         </div>
-        <span id="statServerIp" class="stat-value" style="font-size: 15px;">127.0.0.1:3000</span>
+        <div class="stat-value-row">
+          <span id="statServerIp" class="stat-value mono" style="font-size: 14.5px;">127.0.0.1:3000</span>
+          <button id="copyHostBtn" class="icon-btn-mini" title="Copy Host IP &amp; Port" onclick="copyHostAddress()">
+            <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+        </div>
+        <span class="stat-sub">LAN Relay Address</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <span class="stat-label">Uptime</span>
+          <span class="stat-icon purple">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/>
               <polyline points="12 6 12 12 16 14"/>
             </svg>
-            Uptime
           </span>
         </div>
-        <span id="statUptime" class="stat-value">0s</span>
+        <div class="stat-value-row">
+          <span id="statUptime" class="stat-value tabular">0s</span>
+        </div>
+        <span class="stat-sub">Since last process start</span>
       </div>
 
       <div class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          <span class="stat-label">Total Devices</span>
+          <span class="stat-icon teal">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="14" height="10" rx="2"/>
+              <line x1="6" y1="18" x2="12" y2="18"/>
+              <rect x="14" y="9" width="8" height="13" rx="2"/>
+              <line x1="18" y1="19" x2="18.01" y2="19"/>
             </svg>
-            Total Devices
           </span>
         </div>
-        <span id="statDevicesTotal" class="stat-value">0</span>
+        <div class="stat-value-row">
+          <span id="statDevicesTotal" class="stat-value tabular">0</span>
+        </div>
+        <span id="statDevicesSub" class="stat-sub">0 PC &bull; 0 Mobile</span>
       </div>
     </div>
 
-    <!-- Server Controls & Restart Actions Card -->
+    <!-- Server Controls Card -->
     <div class="control-card">
       <div class="control-header">
         <span class="control-title">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-            <line x1="8" y1="21" x2="16" y2="21"/>
-            <line x1="12" y1="17" x2="12" y2="21"/>
+          <svg class="icon control-title-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"/>
+            <line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/>
+            <line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="2" y1="14" x2="6" y2="14"/>
+            <line x1="10" y1="8" x2="14" y2="8"/>
+            <line x1="18" y1="16" x2="22" y2="16"/>
           </svg>
           Server Controls
         </span>
-        <span id="lastCheckText" class="last-check">Checking...</span>
+        <span id="lastCheckText" class="last-check tabular">
+          <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Checking...
+        </span>
       </div>
 
       <div class="buttons-row">
-        <!-- Restart Server Button -->
-        <button id="restartBtn" class="btn btn-restart" onclick="confirmRestart()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        <button id="restartBtn" class="btn btn-restart" onclick="openConfirmModal('restart')">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            <line x1="12" y1="2" x2="12" y2="12"/>
           </svg>
           Restart Server
         </button>
 
-        <!-- Reset State Button -->
-        <button id="resetBtn" class="btn btn-reset" onclick="confirmReset()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
-            <path d="M21 3v5h-5"/>
-            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
-            <path d="M3 21v-5h5"/>
+        <button id="resetBtn" class="btn btn-reset" onclick="openConfirmModal('reset')">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
           </svg>
-          Reset Connections & State
+          Reset Connections &amp; State
         </button>
 
-        <!-- Refresh Health Button -->
-        <button id="refreshBtn" class="btn btn-check" onclick="checkServer()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
+        <button id="refreshBtn" class="btn btn-check" onclick="manualCheck()">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
           </svg>
           Check Status
         </button>
@@ -993,24 +1509,25 @@
     <div class="section-card">
       <div class="section-header">
         <div class="section-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-            <line x1="8" y1="21" x2="16" y2="21"/>
-            <line x1="12" y1="17" x2="12" y2="21"/>
-          </svg>
-          Connected Devices & Rooms
+          <span class="section-title-badge">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 17H7A5 5 0 0 1 7 7h2"/>
+              <path d="M15 7h2a5 5 0 1 1 0 10h-2"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+          </span>
+          Connected Devices &amp; Rooms
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="header-pills">
           <span id="deviceCountPill" class="device-count-pill">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/>
             </svg>
             0 Online
           </span>
-          <span class="refresh-pill">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <span class="refresh-pill live">
+            <svg class="icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
             </svg>
             Live Synced
@@ -1018,24 +1535,64 @@
         </div>
       </div>
 
-      <!-- Active Connection Flow Graphic (Visible when both PC and Mobile are connected) -->
+      <!-- Active Connection Flow Graphic -->
       <div id="connectionFlowBanner" style="display: none;"></div>
 
       <div id="devicesContainer" class="devices-list">
-        <!-- Rendered dynamically -->
         <div class="empty-state">
           <div class="empty-icons">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="4" width="18" height="12" rx="2" ry="2"/>
-              <line x1="2" y1="20" x2="22" y2="20"/>
+            <div class="empty-icon-chip">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2"/>
+                <line x1="2" y1="20" x2="22" y2="20"/>
+              </svg>
+            </div>
+            <svg class="icon empty-icon-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/>
+              <path d="m15 8 4 4-4 4"/>
+              <path d="m9 16-4-4 4-4"/>
             </svg>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="5" y="2" width="14" height="20" rx="3" ry="3"/>
-              <line x1="12" y1="18" x2="12.01" y2="18"/>
-            </svg>
+            <div class="empty-icon-chip">
+              <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="2" width="12" height="20" rx="3"/>
+                <line x1="12" y1="18" x2="12.01" y2="18"/>
+              </svg>
+            </div>
           </div>
           <span class="empty-title">No devices currently connected</span>
-          <span class="empty-sub">Start your PC companion app or connect from your mobile app. Devices will automatically show up here with live Room ID, full IP address, and connection status.</span>
+          <span class="empty-sub">Start your PC companion app or connect from your mobile app. Devices will appear here with their live Room ID, IP address, and pairing status.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Activity Logs -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <span class="section-title-badge">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </span>
+          Recent Relay Events
+        </div>
+        <span id="logsCountPill" class="refresh-pill">0 Events</span>
+      </div>
+      <div id="logsContainer" class="logs-list">
+        <div class="log-item">
+          <div class="log-left">
+            <span class="log-icon default">
+              <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </span>
+            <span class="log-msg">Waiting for incoming socket activity...</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1044,75 +1601,122 @@
     <div class="section-card">
       <div class="section-header">
         <div class="section-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 17l6-6-6-6M12 19h8"/>
-          </svg>
-          Available Services & APIs
+          <span class="section-title-badge">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"/>
+              <polyline points="8 6 2 12 8 18"/>
+            </svg>
+          </span>
+          Available Services &amp; APIs
         </div>
-        <span class="refresh-pill">Endpoints</span>
+        <span class="refresh-pill">
+          <svg class="icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          </svg>
+          REST &amp; Socket.IO
+        </span>
       </div>
       <div class="endpoints-list">
         <div class="endpoint-item">
           <div class="endpoint-left">
-            <span class="method get">GET</span>
-            <span class="endpoint-path">/health</span>
+            <span class="method get mono">GET</span>
+            <span class="endpoint-path mono">/health</span>
           </div>
-          <a href="/health" target="_blank" class="endpoint-link">
+          <a href="/health" target="_blank" rel="noopener noreferrer" class="endpoint-link">
             View JSON
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="7" y1="17" x2="17" y2="7"/>
-              <polyline points="7 7 17 7 17 17"/>
+            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
             </svg>
           </a>
         </div>
+
         <div class="endpoint-item">
           <div class="endpoint-left">
-            <span class="method get">GET</span>
-            <span class="endpoint-path">/api/devices</span>
+            <span class="method get mono">GET</span>
+            <span class="endpoint-path mono">/api/devices</span>
           </div>
-          <a href="/api/devices" target="_blank" class="endpoint-link">
+          <a href="/api/devices" target="_blank" rel="noopener noreferrer" class="endpoint-link">
             Devices JSON
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="7" y1="17" x2="17" y2="7"/>
-              <polyline points="7 7 17 7 17 17"/>
+            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
             </svg>
           </a>
         </div>
+
         <div class="endpoint-item">
           <div class="endpoint-left">
-            <span class="method post">POST</span>
-            <span class="endpoint-path">/api/restart</span>
+            <span class="method get mono">GET</span>
+            <span class="endpoint-path mono">/pcs</span>
           </div>
-          <span style="font-size: 11px; color: var(--text-muted);">Reboots server process</span>
+          <a href="/pcs" target="_blank" rel="noopener noreferrer" class="endpoint-link">
+            Online PCs
+            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
+            </svg>
+          </a>
         </div>
+
         <div class="endpoint-item">
           <div class="endpoint-left">
-            <span class="method post">POST</span>
-            <span class="endpoint-path">/api/reset</span>
+            <span class="method post mono">POST</span>
+            <span class="endpoint-path mono">/api/restart</span>
           </div>
-          <span style="font-size: 11px; color: var(--text-muted);">Clears devices & resets uptime</span>
+          <span class="endpoint-desc">Reboots server process</span>
         </div>
+
         <div class="endpoint-item">
           <div class="endpoint-left">
-            <span class="method ws">WS</span>
-            <span class="endpoint-path">/socket.io/</span>
+            <span class="method post mono">POST</span>
+            <span class="endpoint-path mono">/api/reset</span>
           </div>
-          <span style="font-size: 11px; color: var(--text-muted);">Relay WebSocket</span>
+          <span class="endpoint-desc">Clears devices &amp; resets uptime</span>
+        </div>
+
+        <div class="endpoint-item">
+          <div class="endpoint-left">
+            <span class="method ws mono">WS</span>
+            <span class="endpoint-path mono">/socket.io/</span>
+          </div>
+          <span class="endpoint-desc">Realtime relay WebSocket</span>
         </div>
       </div>
     </div>
 
     <div class="footer">
-      ZPC Remote Control Backend Relay &bull; Realtime Device Monitor
+      <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+      <span>ZPC Remote Control Backend Relay &bull; Realtime Device Monitor</span>
     </div>
   </div>
 
-  <!-- Toast Notification element -->
-  <div id="toast" class="toast">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5">
-      <polyline points="20 6 9 17 4 12"/>
-    </svg>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastIcon"></span>
     <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- Action Confirmation Modal -->
+  <div id="confirmModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div id="modalIcon" class="modal-icon amber"></div>
+        <h2 id="modalTitle" class="modal-title">Confirm Action</h2>
+      </div>
+      <p id="modalDesc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button class="btn btn-check" onclick="closeConfirmModal()">Cancel</button>
+        <button id="modalConfirmBtn" class="btn btn-restart" onclick="executeConfirmedAction()">Confirm</button>
+      </div>
+    </div>
   </div>
 
   <!-- Server Restarting Fullscreen Overlay -->
@@ -1131,30 +1735,56 @@
     let baseUptimeSeconds = 0;
     let lastFetchTimestamp = 0;
     let lastCheckTime = null;
-    let cachedDevices = [];
+    let currentHostAddress = '127.0.0.1:3000';
+    let pendingModalAction = null;
+    let toastTimer = null;
 
-    // SVG icon templates (No emojis!)
+    // Crisp Lucide-style SVG icon library
     const SVG_ICONS = {
-      laptop: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
-      laptopSmall: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
-      mobile: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3" ry="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
-      mobileSmall: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3" ry="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
-      key: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M17 3l4 4M14 6l3 3"/></svg>`,
-      link: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
-      network: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
-      host: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.25-3.5 10-8 11-4.5-1-8-5.75-8-11V6l8-4z"/></svg>`,
-      users: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-      clock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-      copy: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
-      check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+      serverOnline: `<svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/><line x1="10" y1="7" x2="17" y2="7"/><line x1="10" y1="17" x2="17" y2="17"/></svg>`,
+      serverOffline: `<svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+      checkBadge: `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      offlineBadge: `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      laptop: `<svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
+      laptopSmall: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
+      mobile: `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+      mobileSmall: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+      key: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+      link: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      network: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+      host: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+      users: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      clock: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      copy: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      radar: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/></svg>`,
+      power: `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`,
+      reset: `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
+      toastOk: `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+      toastErr: `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+      logConnect: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+      logDisconnect: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      logPair: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      logInfo: `<svg class="icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
     };
 
-    function showToast(message, duration = 3000) {
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success', duration = 3000) {
       const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toastIcon');
       const toastMsg = document.getElementById('toastMsg');
+      toastIcon.innerHTML = type === 'error' ? SVG_ICONS.toastErr : SVG_ICONS.toastOk;
       toastMsg.innerText = message;
       toast.classList.add('show');
-      setTimeout(() => {
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         toast.classList.remove('show');
       }, duration);
     }
@@ -1174,6 +1804,7 @@
     function timeAgo(dateString) {
       if (!dateString) return 'Just now';
       const past = new Date(dateString).getTime();
+      if (isNaN(past)) return 'Just now';
       const diffSec = Math.floor((Date.now() - past) / 1000);
       if (diffSec < 2) return 'Just now';
       if (diffSec < 60) return `${diffSec}s ago`;
@@ -1184,104 +1815,95 @@
     }
 
     function copyToClipboard(text, label) {
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(`Copied ${label || 'text'}: ${text}`);
-      }).catch(() => {
-        showToast(`Room ID: ${text}`);
-      });
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(`Copied ${label || 'value'}: ${text}`);
+        }).catch(() => {
+          showToast(`${label || 'Value'}: ${text}`);
+        });
+      } else {
+        showToast(`${label || 'Value'}: ${text}`);
+      }
     }
 
+    function copyHostAddress() {
+      copyToClipboard(currentHostAddress, 'Host Address');
+    }
+
+    // Event delegation for copyable tags
+    document.addEventListener('click', (e) => {
+      const copyEl = e.target.closest('[data-copy-value]');
+      if (copyEl) {
+        copyToClipboard(copyEl.getAttribute('data-copy-value'), copyEl.getAttribute('data-copy-label') || 'Room ID');
+      }
+    });
+
     function renderDevices(devices) {
-      cachedDevices = devices || [];
       const container = document.getElementById('devicesContainer');
       const countPill = document.getElementById('deviceCountPill');
       const flowBanner = document.getElementById('connectionFlowBanner');
 
       if (!devices || devices.length === 0) {
-        countPill.innerHTML = `
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          0 Online
-        `;
+        countPill.innerHTML = `${SVG_ICONS.radar} 0 Online`;
         flowBanner.style.display = 'none';
         container.innerHTML = `
           <div class="empty-state">
             <div class="empty-icons">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="3" y="4" width="18" height="12" rx="2" ry="2"/>
-                <line x1="2" y1="20" x2="22" y2="20"/>
+              <div class="empty-icon-chip">${SVG_ICONS.laptop}</div>
+              <svg class="icon empty-icon-link" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/><path d="m15 8 4 4-4 4"/><path d="m9 16-4-4 4-4"/>
               </svg>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="5" y="2" width="14" height="20" rx="3" ry="3"/>
-                <line x1="12" y1="18" x2="12.01" y2="18"/>
-              </svg>
+              <div class="empty-icon-chip">${SVG_ICONS.mobile}</div>
             </div>
             <span class="empty-title">No devices currently connected</span>
-            <span class="empty-sub">Start your PC companion app or connect from your mobile app. Devices will automatically show up here with live Room ID, full IP address, and connection status.</span>
+            <span class="empty-sub">Start your PC companion app or connect from your mobile app. Devices will appear here with their live Room ID, IP address, and pairing status.</span>
           </div>
         `;
         return;
       }
 
-      countPill.innerHTML = `
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        ${devices.length} ${devices.length === 1 ? 'Device' : 'Devices'} Online
-      `;
+      countPill.innerHTML = `${SVG_ICONS.radar} ${devices.length} ${devices.length === 1 ? 'Device' : 'Devices'} Online`;
 
-      // Check if we have an active paired mobile + PC link to show the flow banner
       const mobiles = devices.filter(d => d.role === 'mobile');
       const pcs = devices.filter(d => d.role === 'pc');
-
       const pairedMobile = mobiles.find(m => m.pairedWith);
+
       if (pairedMobile) {
         const pairedPc = pcs.find(p => p.id === pairedMobile.pairedWith);
-        const pcName = pairedPc ? (pairedPc.name || pairedPc.id) : (pairedMobile.pairedPcName || pairedMobile.pairedWith);
-        const pcIp = pairedPc ? (pairedPc.ip || '127.0.0.1') : 'Connected Host';
-        const mobileName = pairedMobile.mobileName || pairedMobile.name || 'Mobile Client';
-        const mobileIp = pairedMobile.ip || '127.0.0.1';
-        const roomId = pairedMobile.roomId || pairedMobile.pairedWith;
+        const pcName = escapeHtml(pairedPc ? (pairedPc.name || pairedPc.id) : (pairedMobile.pairedPcName || pairedMobile.pairedWith));
+        const pcIp = escapeHtml(pairedPc ? (pairedPc.ip || '127.0.0.1') : 'Connected Host');
+        const mobileName = escapeHtml(pairedMobile.mobileName || pairedMobile.name || 'Mobile Client');
+        const mobileIp = escapeHtml(pairedMobile.ip || '127.0.0.1');
+        const roomIdRaw = pairedMobile.roomId || pairedMobile.pairedWith;
+        const roomId = escapeHtml(roomIdRaw);
 
         flowBanner.style.display = 'flex';
         flowBanner.className = 'connection-flow-banner';
         flowBanner.innerHTML = `
           <div class="flow-node">
-            <div class="flow-icon mobile">
-              ${SVG_ICONS.mobile}
-            </div>
+            <div class="flow-icon mobile">${SVG_ICONS.mobile}</div>
             <div class="flow-meta">
               <span class="name">${mobileName}</span>
-              <span class="sub">
-                ${SVG_ICONS.network}
-                IP: ${mobileIp}
-              </span>
+              <span class="sub mono">${SVG_ICONS.network} ${mobileIp}</span>
             </div>
           </div>
 
           <div class="flow-link">
-            <span class="flow-room-badge" onclick="copyToClipboard('${roomId}', 'Room ID')" title="Click to copy Room ID">
+            <span class="flow-room-badge mono" data-copy-value="${roomId}" data-copy-label="Room ID" title="Click to copy Room ID">
               ${SVG_ICONS.key}
               Room: ${roomId}
               ${SVG_ICONS.copy}
             </span>
-            <div class="flow-line">
-              <div class="flow-pulse"></div>
-            </div>
-            <span style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Relay Link Active</span>
+            <div class="flow-line"><div class="flow-pulse"></div></div>
+            <span style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">Relay Link Active</span>
           </div>
 
           <div class="flow-node">
-            <div class="flow-icon pc">
-              ${SVG_ICONS.laptop}
-            </div>
+            <div class="flow-icon pc">${SVG_ICONS.laptop}</div>
             <div class="flow-meta">
               <span class="name">${pcName}</span>
-              <span class="sub">
-                ${SVG_ICONS.network}
-                IP: ${pcIp}
-              </span>
+              <span class="sub mono">${SVG_ICONS.network} ${pcIp}</span>
             </div>
           </div>
         `;
@@ -1292,28 +1914,22 @@
       let html = '';
       devices.forEach(dev => {
         const isLaptop = (dev.type === 'laptop' || dev.type === 'pc' || dev.role === 'pc');
-        const roomId = dev.roomId || dev.id;
-        const fullIp = dev.ip || '127.0.0.1';
+        const roomId = escapeHtml(dev.roomId || dev.id);
+        const fullIp = escapeHtml(dev.ip || '127.0.0.1');
+        const connectedAt = escapeHtml(dev.connectedAt || '');
 
         if (isLaptop) {
+          const pcTitle = escapeHtml(dev.name || dev.id);
           html += `
             <div class="device-card laptop-card">
               <div class="device-info-group">
-                <div class="device-icon-box laptop" title="Laptop / PC Host">
-                  ${SVG_ICONS.laptop}
-                </div>
+                <div class="device-icon-box laptop" title="Laptop / PC Host">${SVG_ICONS.laptop}</div>
                 <div class="device-details">
                   <div class="device-title-row">
-                    <span class="device-name-title">${dev.name || dev.id}</span>
-                    <span class="tag laptop">
-                      ${SVG_ICONS.laptopSmall}
-                      Laptop / PC
-                    </span>
-                    <span class="tag host">
-                      ${SVG_ICONS.host}
-                      Host
-                    </span>
-                    <span class="tag room" onclick="copyToClipboard('${roomId}', 'Room ID')" title="Click to copy Room ID">
+                    <span class="device-name-title">${pcTitle}</span>
+                    <span class="tag laptop">${SVG_ICONS.laptopSmall} Laptop / PC</span>
+                    <span class="tag host">${SVG_ICONS.host} Host</span>
+                    <span class="tag room mono" data-copy-value="${roomId}" data-copy-label="Room ID" title="Click to copy Room ID">
                       ${SVG_ICONS.key}
                       Room: <strong>${roomId}</strong>
                       ${SVG_ICONS.copy}
@@ -1325,14 +1941,10 @@
                       </span>` : ''}
                   </div>
                   <div class="device-meta">
-                    <span title="Full IP Address">
-                      ${SVG_ICONS.network}
-                      Full IP: <strong>${fullIp}</strong>
-                    </span>
+                    <span class="mono" title="IP Address">${SVG_ICONS.network} ${fullIp}</span>
                     <span>&bull;</span>
-                    <span class="live-time-ago" data-time="${dev.connectedAt}">
-                      ${SVG_ICONS.clock}
-                      Connected ${timeAgo(dev.connectedAt)}
+                    <span class="live-time-ago tabular" data-time="${connectedAt}">
+                      ${SVG_ICONS.clock} Connected ${timeAgo(dev.connectedAt)}
                     </span>
                   </div>
                 </div>
@@ -1347,49 +1959,37 @@
             </div>
           `;
         } else {
-          const mobileTitle = dev.mobileName || dev.name || 'Mobile Phone';
-          const pairedWith = dev.pairedWith;
-          const pairedName = dev.pairedPcName || (pairedWith ? `Room #${pairedWith}` : null);
+          const mobileTitle = escapeHtml(dev.mobileName || dev.name || 'Mobile Phone');
+          const pairedWith = dev.pairedWith ? escapeHtml(dev.pairedWith) : '';
+          const pairedName = escapeHtml(dev.pairedPcName || (pairedWith ? `Room #${pairedWith}` : ''));
 
           html += `
             <div class="device-card mobile-card">
               <div class="device-info-group">
-                <div class="device-icon-box mobile" title="Mobile Controller">
-                  ${SVG_ICONS.mobile}
-                </div>
+                <div class="device-icon-box mobile" title="Mobile Controller">${SVG_ICONS.mobile}</div>
                 <div class="device-details">
                   <div class="device-title-row">
-                    <!-- Mobile Name -->
                     <span class="device-name-title">${mobileTitle}</span>
-                    <span class="tag mobile">
-                      ${SVG_ICONS.mobileSmall}
-                      Mobile Device
-                    </span>
-                    
-                    <!-- Room ID -->
+                    <span class="tag mobile">${SVG_ICONS.mobileSmall} Mobile</span>
                     ${pairedWith ? `
-                      <span class="tag room" onclick="copyToClipboard('${pairedWith}', 'Room ID')" title="Click to copy Room ID">
+                      <span class="tag room mono" data-copy-value="${pairedWith}" data-copy-label="Room ID" title="Click to copy Room ID">
                         ${SVG_ICONS.key}
                         Room: <strong>${pairedWith}</strong>
                         ${SVG_ICONS.copy}
                       </span>
                       <span class="tag paired-host">
                         ${SVG_ICONS.link}
-                        Linked to: ${pairedName}
+                        Linked: ${pairedName}
                       </span>
                     ` : `
-                      <span class="tag room">No Room Paired</span>
+                      <span class="tag room">Unpaired</span>
                     `}
                   </div>
                   <div class="device-meta">
-                    <span title="Full IP Address">
-                      ${SVG_ICONS.network}
-                      Full IP: <strong>${fullIp}</strong>
-                    </span>
+                    <span class="mono" title="IP Address">${SVG_ICONS.network} ${fullIp}</span>
                     <span>&bull;</span>
-                    <span class="live-time-ago" data-time="${dev.connectedAt}">
-                      ${SVG_ICONS.clock}
-                      Connected ${timeAgo(dev.connectedAt)}
+                    <span class="live-time-ago tabular" data-time="${connectedAt}">
+                      ${SVG_ICONS.clock} Connected ${timeAgo(dev.connectedAt)}
                     </span>
                   </div>
                 </div>
@@ -1409,15 +2009,59 @@
       container.innerHTML = html;
     }
 
-    // Smooth 1-second timer tick: updates uptime and connection times without waiting for HTTP poll
+    function renderLogs(logs) {
+      const container = document.getElementById('logsContainer');
+      const countPill = document.getElementById('logsCountPill');
+      const items = Array.isArray(logs) ? [...logs].reverse() : [];
+
+      countPill.innerText = `${items.length} ${items.length === 1 ? 'Event' : 'Events'}`;
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="log-item">
+            <div class="log-left">
+              <span class="log-icon default">${SVG_ICONS.logInfo}</span>
+              <span class="log-msg">No socket events logged yet.</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(entry => {
+        const type = entry.type || 'default';
+        let iconClass = 'default';
+        let iconSvg = SVG_ICONS.logInfo;
+        if (type === 'connect') {
+          iconClass = 'connect';
+          iconSvg = SVG_ICONS.logConnect;
+        } else if (type === 'disconnect' || type === 'error') {
+          iconClass = 'disconnect';
+          iconSvg = SVG_ICONS.logDisconnect;
+        } else if (type === 'pair' || type === 'relay') {
+          iconClass = 'pair';
+          iconSvg = SVG_ICONS.logPair;
+        }
+
+        return `
+          <div class="log-item">
+            <div class="log-left">
+              <span class="log-icon ${iconClass}">${iconSvg}</span>
+              <span class="log-msg">${escapeHtml(entry.message)}</span>
+            </div>
+            <span class="log-time mono">${escapeHtml(entry.time || '')}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 1-second timer tick for live uptime & relative timestamps
     setInterval(() => {
       if (lastFetchTimestamp > 0) {
         const elapsed = Math.floor((Date.now() - lastFetchTimestamp) / 1000);
-        const currentUptime = baseUptimeSeconds + elapsed;
-        document.getElementById('statUptime').innerText = formatUptime(currentUptime);
+        document.getElementById('statUptime').innerText = formatUptime(baseUptimeSeconds + elapsed);
       }
 
-      // Update all relative "seconds ago" stamps in real time
       document.querySelectorAll('.live-time-ago').forEach(el => {
         const iso = el.getAttribute('data-time');
         if (iso) {
@@ -1425,17 +2069,20 @@
         }
       });
 
-      // Update last check text
       if (lastCheckTime) {
         const secAgo = Math.floor((Date.now() - lastCheckTime) / 1000);
         const lastCheckEl = document.getElementById('lastCheckText');
-        if (secAgo < 2) {
-          lastCheckEl.innerText = 'Checked Just now';
-        } else {
-          lastCheckEl.innerText = `Checked ${secAgo}s ago`;
-        }
+        const timeStr = secAgo < 2 ? 'Checked Just now' : `Checked ${secAgo}s ago`;
+        lastCheckEl.innerHTML = `${SVG_ICONS.clock} ${timeStr}`;
       }
     }, 1000);
+
+    async function manualCheck() {
+      const btn = document.getElementById('refreshBtn');
+      btn.classList.add('spinning');
+      await checkServer();
+      setTimeout(() => btn.classList.remove('spinning'), 350);
+    }
 
     async function checkServer() {
       if (isRebooting) return;
@@ -1443,99 +2090,118 @@
       const startTime = performance.now();
       const mainCard = document.getElementById('mainCard');
       const badgeText = document.getElementById('badgeText');
-      const mainTitle = document.getElementById('mainTitle');
+      const mainTitleText = document.getElementById('mainTitleText');
+      const mainTitleIcon = document.getElementById('mainTitleIcon');
       const subTitle = document.getElementById('subTitle');
+      const latencyValue = document.getElementById('latencyValue');
       const statStatus = document.getElementById('statStatus');
       const statServerIp = document.getElementById('statServerIp');
       const statUptime = document.getElementById('statUptime');
       const statDevicesTotal = document.getElementById('statDevicesTotal');
+      const statDevicesSub = document.getElementById('statDevicesSub');
       const lastCheckText = document.getElementById('lastCheckText');
 
       try {
         const response = await fetch('/health?t=' + Date.now(), { cache: 'no-store' });
-        const latency = Math.round(performance.now() - startTime);
+        const latency = Math.max(1, Math.round(performance.now() - startTime));
 
-        if (response.ok) {
-          const data = await response.json();
-          mainCard.className = 'status-card online';
-          badgeText.innerHTML = `
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-            Server is Running
-          `;
-          const mainTitleText = document.getElementById('mainTitleText');
-          const mainTitleIcon = document.getElementById('mainTitleIcon');
-          if (mainTitleText) mainTitleText.innerText = 'Server Online';
-          if (mainTitleIcon) {
-            mainTitleIcon.innerHTML = `
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
-                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
-                <line x1="6" y1="6" x2="6.01" y2="6"/>
-                <line x1="6" y1="18" x2="6.01" y2="18"/>
-                <line x1="18" y1="6" x2="18.01" y2="6"/>
-                <line x1="18" y1="18" x2="18.01" y2="18"/>
-              </svg>
-            `;
-          }
-          subTitle.innerText = `The backend server is active, healthy, and responding in ${latency}ms.`;
-          
-          statStatus.innerText = 'Online (200 OK)';
-          statStatus.style.color = 'var(--green)';
+        if (!response.ok) throw new Error('HTTP ' + response.status);
 
-          // Display full server host IP and port
-          const lanIp = data.serverIp || '127.0.0.1';
-          const port = data.port || (window.location.port || '3000');
-          statServerIp.innerText = `${lanIp}:${port}`;
-          
-          // Store base uptime and timestamp for live second ticking
-          baseUptimeSeconds = data.uptimeSeconds || 0;
-          lastFetchTimestamp = Date.now();
-          lastCheckTime = Date.now();
-          statUptime.innerText = formatUptime(baseUptimeSeconds);
+        const data = await response.json();
+        mainCard.className = 'status-card online';
+        badgeText.innerHTML = `${SVG_ICONS.checkBadge} Running`;
+        mainTitleText.innerText = 'Server Online';
+        mainTitleIcon.innerHTML = SVG_ICONS.serverOnline;
+        subTitle.innerText = `Backend relay is healthy and accepting incoming WebSocket & HTTP connections.`;
+        latencyValue.innerText = `${latency} ms`;
 
-          statDevicesTotal.innerText = `${data.totalDevices || 0} (${data.registeredPcs || 0} PC, ${data.connectedMobiles || 0} Mob)`;
-          lastCheckText.innerText = `Checked Just now (${latency}ms)`;
+        statStatus.innerText = 'Online (200 OK)';
+        statStatus.style.color = 'var(--green)';
 
-          // Render live devices list with mobile name and Room ID
-          renderDevices(data.devices || []);
-        } else {
-          throw new Error('HTTP ' + response.status);
-        }
+        const lanIp = data.serverIp || '127.0.0.1';
+        const port = data.port || (window.location.port || '3000');
+        currentHostAddress = `${lanIp}:${port}`;
+        statServerIp.innerText = currentHostAddress;
+
+        baseUptimeSeconds = data.uptimeSeconds || 0;
+        lastFetchTimestamp = Date.now();
+        lastCheckTime = Date.now();
+        statUptime.innerText = formatUptime(baseUptimeSeconds);
+
+        const pcsCount = data.registeredPcs || 0;
+        const mobCount = data.connectedMobiles || 0;
+        statDevicesTotal.innerText = `${data.totalDevices || 0}`;
+        statDevicesSub.innerText = `${pcsCount} PC • ${mobCount} Mobile`;
+        lastCheckText.innerHTML = `${SVG_ICONS.clock} Checked Just now (${latency}ms)`;
+
+        renderDevices(data.devices || []);
+        renderLogs(data.logs || []);
       } catch (err) {
         mainCard.className = 'status-card offline';
-        badgeText.innerHTML = `
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-          </svg>
-          Server Offline
-        `;
-        const mainTitleText = document.getElementById('mainTitleText');
-        const mainTitleIcon = document.getElementById('mainTitleIcon');
-        if (mainTitleText) mainTitleText.innerText = 'Server Not Responding';
-        if (mainTitleIcon) {
-          mainTitleIcon.innerHTML = `
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          `;
-        }
+        badgeText.innerHTML = `${SVG_ICONS.offlineBadge} Offline`;
+        mainTitleText.innerText = 'Server Not Responding';
+        mainTitleIcon.innerHTML = SVG_ICONS.serverOffline;
         subTitle.innerText = 'Cannot reach backend server. Please check if the Node.js process is running.';
-        
+        latencyValue.innerText = '-- ms';
+
         statStatus.innerText = 'Offline';
         statStatus.style.color = 'var(--red)';
-        lastCheckText.innerText = `Failed at ${new Date().toLocaleTimeString()}`;
+        lastCheckText.innerHTML = `${SVG_ICONS.clock} Failed at ${new Date().toLocaleTimeString()}`;
       }
     }
 
-    // Trigger full server process restart
-    async function confirmRestart() {
-      const ok = confirm('Are you sure you want to RESTART the server?\n\nThis will reboot the Node.js server process and re-establish network listeners. Connected devices will briefly disconnect.');
-      if (!ok) return;
+    // Confirmation Modal Logic
+    function openConfirmModal(action) {
+      pendingModalAction = action;
+      const modal = document.getElementById('confirmModal');
+      const modalIcon = document.getElementById('modalIcon');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalDesc = document.getElementById('modalDesc');
+      const confirmBtn = document.getElementById('modalConfirmBtn');
 
+      if (action === 'restart') {
+        modalIcon.className = 'modal-icon amber';
+        modalIcon.innerHTML = SVG_ICONS.power;
+        modalTitle.innerText = 'Restart Server Process?';
+        modalDesc.innerText = 'This will reboot the Node.js server process and re-establish network listeners. Connected devices will briefly disconnect.';
+        confirmBtn.className = 'btn btn-restart';
+        confirmBtn.innerText = 'Restart Server';
+      } else {
+        modalIcon.className = 'modal-icon indigo';
+        modalIcon.innerHTML = SVG_ICONS.reset;
+        modalTitle.innerText = 'Reset Connections & State?';
+        modalDesc.innerText = 'This will clear all registered PCs and mobiles, disconnect active sockets, and reset the uptime timer without stopping the process.';
+        confirmBtn.className = 'btn btn-reset';
+        confirmBtn.innerText = 'Reset State';
+      }
+
+      modal.classList.add('show');
+    }
+
+    function closeConfirmModal() {
+      pendingModalAction = null;
+      document.getElementById('confirmModal').classList.remove('show');
+    }
+
+    document.getElementById('confirmModal').addEventListener('click', (e) => {
+      if (e.target.id === 'confirmModal') closeConfirmModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeConfirmModal();
+    });
+
+    function executeConfirmedAction() {
+      const action = pendingModalAction;
+      closeConfirmModal();
+      if (action === 'restart') {
+        performRestart();
+      } else if (action === 'reset') {
+        performReset();
+      }
+    }
+
+    async function performRestart() {
       const overlay = document.getElementById('restartOverlay');
       const overlayDesc = document.getElementById('overlayDesc');
       isRebooting = true;
@@ -1578,25 +2244,19 @@
       }, 1200);
     }
 
-    // Trigger server state reset (clears devices & restarts uptime clock)
-    async function confirmReset() {
-      const ok = confirm('Are you sure you want to RESET server connections and state?\n\nThis will clear all registered PCs and mobiles, disconnect active sockets, and reset the uptime timer without stopping the Node.js process.');
-      if (!ok) return;
-
+    async function performReset() {
       try {
         const res = await fetch('/api/reset', { method: 'POST' });
         const data = await res.json();
         showToast(data.message || 'Server state reset successfully');
         checkServer();
       } catch (err) {
-        showToast('Error resetting server: ' + err.message);
+        showToast('Error resetting server: ' + err.message, 'error');
       }
     }
 
-    // Initial check
+    // Initial check & 2.5s auto-poll
     checkServer();
-
-    // Auto-poll every 2.5 seconds for live device updates
     setInterval(checkServer, 2500);
   </script>
 </body>
