@@ -621,16 +621,24 @@ io.on('connection', (socket) => {
   });
 
   // ---- Canonical Relay: mobile -> PC (`command`) ----
-  socket.on('command', (rawData) => {
+  const relayToPc = (eventName, rawData) => {
     const data = parsePayload(rawData);
     const pcId = (data && (data.roomId || data.pcId)) ? String(data.roomId || data.pcId) : mobilePcMap[socket.id];
     if (!pcId || !registeredPcs[pcId]) return;
     try {
-      registeredPcs[pcId].socket.emit('command', data);
+      registeredPcs[pcId].socket.emit(eventName, data);
     } catch (err) {
-      console.error('[ERR] Relay error for command:', err.message);
+      console.error(`[ERR] Relay error for ${eventName}:`, err.message);
     }
-  });
+  };
+
+  socket.on('command',       (d) => relayToPc('command',       d));
+  socket.on('trackpad-move', (d) => relayToPc('trackpad-move', d));
+  socket.on('mouse-click',   (d) => relayToPc('mouse-click',   d));
+  socket.on('mouse-scroll',  (d) => relayToPc('mouse-scroll',  d));
+  socket.on('MOUSE_MOVE',    (d) => relayToPc('trackpad-move', d));
+  socket.on('MOUSE_CLICK',   (d) => relayToPc('mouse-click',   d));
+  socket.on('MOUSE_SCROLL',  (d) => relayToPc('mouse-scroll',  d));
 
   // ---- Canonical Relay: PC -> mobile (`pc-state`, `command_result`) ----
   socket.on('pc-state', (rawData) => {
