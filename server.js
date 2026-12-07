@@ -159,11 +159,32 @@ app.get('/api/devices', (req, res) => {
 app.get('/pcs', (req, res) => {
   const pcs = Object.keys(registeredPcs).map(id => ({
     id,
+    roomId: id,
     pcName: registeredPcs[id].pcName || id,
     version: registeredPcs[id].version || '2.0',
     connectedAt: registeredPcs[id].connectedAt || new Date().toISOString(),
+    hasWallpaper: Boolean(roomWallpaperCache[id] && roomWallpaperCache[id].wallpaper),
+    hasState: Boolean(roomStateCache[id]),
   }));
   res.json({ status: 'ok', pcs, count: pcs.length });
+});
+
+app.get('/pcs/:id/wallpaper', (req, res) => {
+  const pcId = req.params.id;
+  const cached = roomWallpaperCache[pcId];
+  if (!cached || !cached.wallpaper) {
+    return res.status(404).json({
+      status: 'error',
+      message: `No cached wallpaper found for PC: ${pcId}`,
+    });
+  }
+  res.json({
+    status: 'ok',
+    pcId,
+    roomId: pcId,
+    wallpaper: cached.wallpaper,
+    updatedAt: cached.updatedAt,
+  });
 });
 
 app.get('/api/pcs', (req, res) => {
@@ -180,6 +201,9 @@ app.post('/api/reset', (req, res) => {
   for (const key of Object.keys(registeredPcs)) delete registeredPcs[key];
   for (const key of Object.keys(mobilePcMap)) delete mobilePcMap[key];
   for (const key of Object.keys(connectedMobiles)) delete connectedMobiles[key];
+  for (const key of Object.keys(roomWallpaperCache)) delete roomWallpaperCache[key];
+  for (const key of Object.keys(roomStateCache)) delete roomStateCache[key];
+  for (const key of Object.keys(roomSubscribers)) delete roomSubscribers[key];
 
   serverStartTime = Date.now();
 
@@ -258,14 +282,77 @@ app.get('/', (req, res) => {
 // For LAN use:  Just connect Flutter directly to  ws://<PC_IP>:8080
 // ---------------------------------------------------------------------------
 
-/** @type {{ [pcId: string]: { socket: import('socket.io').Socket, pcName: string, deviceType: string, version: string, ip: string, connectedAt: string } }} */
+/** @type {{ [pcId: string]: { socket: import('socket.io').Socket, pcName: string, deviceType: string, version: string, ip: string, connectedAt: string, secretKey?: string } }} */
 const registeredPcs = {};
 
 /** @type {{ [mobileSocketId: string]: string }} */  // mobileId -> pcId
 const mobilePcMap = {};
 
-/** @type {{ [mobileSocketId: string]: { socket: import('socket.io').Socket, deviceName: string, deviceType: string, pairedPcId: string, ip: string, connectedAt: string } }} */
+/** @type {{ [mobileSocketId: string]: { socket: import('socket.io').Socket, deviceName: string, deviceType: string, pairedPcId: string, ip: string, connectedAt: string, secretKey?: string } }} */
 const connectedMobiles = {};
+
+/** @type {{ [pcId: string]: { wallpaper: string, updatedAt: string } }} */
+const roomWallpaperCache = {};
+
+/** @type {{ [pcId: string]: { pcState?: any, volume?: number, muted?: boolean, mediaTitle?: string, isPlaying?: boolean, updatedAt: string, [key: string]: any } }} */
+const roomStateCache = {};
+
+/** @type {{ [pcId: string]: { [topic: string]: Set<string> } }} */
+const roomSubscribers = {};
+
+function parsePayload(rawData) {
+  if (typeof rawData === 'string') {
+    try { return JSON.parse(rawData); } catch (_) { return rawData; }
+  }
+  return rawData;
+}
+
+function getRoomSecret(pcId) {
+  return (registeredPcs[pcId] && registeredPcs[pcId].secretKey) || process.env.RELAY_SECRET_KEY || null;
+}
+
+function addSubscriber(pcId, topic, mobileId) {
+  if (!pcId || !topic || !mobileId) return;
+  if (!roomSubscribers[pcId]) roomSubscribers[pcId] = {};
+  if (!roomSubscribers[pcId][topic]) roomSubscribers[pcId][topic] = new Set();
+  const prevSize = roomSubscribers[pcId][topic].size;
+  roomSubscribers[pcId][topic].add(mobileId);
+  if (prevSize === 0 && registeredPcs[pcId]) {
+    try {
+      registeredPcs[pcId].socket.emit('subscription-update', {
+        roomId: pcId,
+        topic,
+        active: true,
+        subscriberCount: roomSubscribers[pcId][topic].size,
+      });
+    } catch (_) {}
+  }
+}
+
+function removeSubscriber(pcId, topic, mobileId) {
+  if (!pcId || !roomSubscribers[pcId] || !roomSubscribers[pcId][topic]) return;
+  const set = roomSubscribers[pcId][topic];
+  if (!set.has(mobileId)) return;
+  set.delete(mobileId);
+  if (set.size === 0 && registeredPcs[pcId]) {
+    try {
+      registeredPcs[pcId].socket.emit('subscription-update', {
+        roomId: pcId,
+        topic,
+        active: false,
+        subscriberCount: 0,
+      });
+    } catch (_) {}
+  }
+}
+
+function removeAllSubscriptionsForMobile(mobileId) {
+  for (const [pcId, topics] of Object.entries(roomSubscribers)) {
+    for (const topic of Object.keys(topics)) {
+      removeSubscriber(pcId, topic, mobileId);
+    }
+  }
+}
 
 const connectionLogs = [];
 
@@ -300,8 +387,12 @@ io.on('connection', (socket) => {
   const clientIp = formatFullIp(socket.handshake.address);
   logEvent('connect', `Socket connected: ${socket.id} (IP: ${clientIp})`, { id: socket.id, ip: clientIp });
 
-  // Detect pre-configured mobile or PC clients via query string
+  // Detect pre-configured mobile or PC clients via query string / handshake auth
   const query = socket.handshake.query || {};
+  const auth = socket.handshake.auth || {};
+  const handshakeSecret = auth.secretKey || query.secretKey || null;
+  socket.data.secretKey = handshakeSecret;
+
   if (query.role === 'mobile' || query.mobileName || query.deviceName) {
     const devName = String(query.mobileName || query.deviceName || query.name || query.model || `Mobile (${socket.id.slice(0, 5)})`);
     const devType = String(query.deviceType || 'mobile').toLowerCase();
@@ -313,6 +404,7 @@ io.on('connection', (socket) => {
       pairedPcId: roomId,
       ip: clientIp,
       connectedAt: new Date().toISOString(),
+      secretKey: handshakeSecret,
     };
     socket.data.role = 'mobile';
     socket.data.deviceName = devName;
@@ -323,14 +415,15 @@ io.on('connection', (socket) => {
         pcId: query.pcId,
         pcName: query.pcName || query.name,
         deviceType: query.deviceType || query.type || 'laptop',
-        version: query.version || '2.0'
+        version: query.version || '2.0',
+        secretKey: handshakeSecret,
       });
     }, 50);
   }
 
   // ---- PC registers itself as available for relay ----
-  // Supports both 'pc-register' and 'register_pc'
-  const handlePcRegister = (data) => {
+  const handlePcRegister = (rawData) => {
+    const data = parsePayload(rawData);
     const pcId = (data && (data.pcId || data.roomId)) ? String(data.pcId || data.roomId) : socket.id;
     const pcName = (data && (data.pcName || data.name || data.deviceName)) 
       ? String(data.pcName || data.name || data.deviceName) 
@@ -339,6 +432,7 @@ io.on('connection', (socket) => {
       ? String(data.deviceType || data.type).toLowerCase() 
       : 'laptop';
     const version = (data && data.version) ? String(data.version) : '2.0';
+    const secretKey = (data && data.secretKey) ? String(data.secretKey) : (socket.data.secretKey || null);
     
     registeredPcs[pcId] = {
       socket,
@@ -347,16 +441,15 @@ io.on('connection', (socket) => {
       version,
       ip: clientIp,
       connectedAt: new Date().toISOString(),
+      secretKey,
     };
     socket.data.role = 'pc';
     socket.data.pcId = pcId;
 
-    // Emit both confirmations for compatibility
     socket.emit('pc-registered', { pcId, roomId: pcId });
-    socket.emit('registered', { pcId, roomId: pcId });
-    console.log(`[PC ] Registered: ID=${pcId} Name="${pcName}" Type="${deviceType}"`);
+    logEvent('pair', `PC registered: ID=${pcId} Name="${pcName}" Type="${deviceType}"`, { pcId, pcName });
 
-    // Auto-pair any mobile that was already connected waiting for this PC
+    // Auto-pair / re-acknowledge any mobile already waiting in this roomId
     for (const [mobileSocketId, mobInfo] of Object.entries(connectedMobiles)) {
       const mobTarget = mobInfo.pairedPcId;
       const isMatch = !mobTarget || 
@@ -364,10 +457,15 @@ io.on('connection', (socket) => {
                       Object.keys(registeredPcs).length === 1;
 
       if (isMatch) {
+        const roomSecret = getRoomSecret(pcId);
+        if (roomSecret && mobInfo.secretKey !== roomSecret) {
+          mobInfo.socket.emit('error', { message: 'Invalid secretKey for room', code: 'AUTH_FAILED' });
+          continue;
+        }
         mobInfo.pairedPcId = pcId;
         mobilePcMap[mobileSocketId] = pcId;
+        mobInfo.socket.emit('pc-reconnected', { pcId, roomId: pcId });
         mobInfo.socket.emit('mobile-connected', { pcId, roomId: pcId });
-        mobInfo.socket.emit('joined', { pcId, roomId: pcId });
         socket.emit('mobile_joined', {
           mobileId: mobileSocketId,
           mobileName: mobInfo.deviceName,
@@ -375,22 +473,28 @@ io.on('connection', (socket) => {
           deviceType: mobInfo.deviceType,
           roomId: pcId
         });
-        console.log(`[PAIR] Auto-paired connected mobile "${mobInfo.deviceName}" with PC "${pcId}"`);
+        if (roomStateCache[pcId]) {
+          mobInfo.socket.emit('pc-state', roomStateCache[pcId]);
+        }
+        if (roomWallpaperCache[pcId] && roomWallpaperCache[pcId].wallpaper) {
+          mobInfo.socket.emit('command_result', {
+            type: 'WALLPAPER',
+            pcId,
+            roomId: pcId,
+            wallpaper: roomWallpaperCache[pcId].wallpaper,
+            cached: true,
+          });
+        }
+        logEvent('pair', `Auto-paired/reconnected mobile "${mobInfo.deviceName}" with PC "${pcId}"`, { pcId, mobileId: mobileSocketId });
       }
     }
   };
 
   socket.on('pc-register', handlePcRegister);
-  socket.on('register_pc', handlePcRegister);
-  socket.on('register', handlePcRegister);
 
   // ---- Mobile connects and selects a PC / Room to relay through ----
-  // Supports 'mobile-connect', 'connect_pc', 'join_room', 'register_mobile'
   const handleMobileConnect = (rawData) => {
-    let data = rawData;
-    if (typeof rawData === 'string') {
-      try { data = JSON.parse(rawData); } catch (_) {}
-    }
+    const data = parsePayload(rawData);
 
     const activePcIds = Object.keys(registeredPcs);
     let requestedId = (data && (data.pcId || data.roomId)) ? String(data.pcId || data.roomId) : null;
@@ -422,6 +526,19 @@ io.on('connection', (socket) => {
       return;
     }
 
+    // Validate lightweight secretKey / pairing token if configured for the room
+    const providedSecret = (data && data.secretKey) ? String(data.secretKey) : (socket.data.secretKey || null);
+    const roomSecret = getRoomSecret(targetPcId);
+    if (roomSecret && providedSecret !== roomSecret) {
+      socket.emit('error', {
+        message: 'Invalid secretKey for room',
+        code: 'AUTH_FAILED',
+        roomId: targetPcId,
+      });
+      logEvent('error', `Auth failed for mobile ${socket.id} on room ${targetPcId}`, { mobileId: socket.id, roomId: targetPcId });
+      return;
+    }
+
     const deviceName = (data && (data.mobileName || data.deviceName || data.name || data.model))
       ? String(data.mobileName || data.deviceName || data.name || data.model)
       : (socket.data.deviceName || `Mobile (${socket.id.slice(0, 5)})`);
@@ -437,6 +554,7 @@ io.on('connection', (socket) => {
       pairedPcId: targetPcId,
       ip: clientIp,
       connectedAt: (connectedMobiles[socket.id] && connectedMobiles[socket.id].connectedAt) || new Date().toISOString(),
+      secretKey: providedSecret,
     };
 
     socket.data.role = 'mobile';
@@ -444,7 +562,6 @@ io.on('connection', (socket) => {
     socket.data.deviceName = deviceName;
 
     socket.emit('mobile-connected', { pcId: targetPcId, roomId: targetPcId });
-    socket.emit('joined', { pcId: targetPcId, roomId: targetPcId });
     
     // Notify PC that a mobile client joined
     try {
@@ -457,14 +574,24 @@ io.on('connection', (socket) => {
       });
     } catch (_) {}
 
-    console.log(`[MOB] ${socket.id} ("${deviceName}") paired with Room / PC "${targetPcId}"`);
+    // Immediately push cached system/media state and wallpaper to the joining mobile
+    if (roomStateCache[targetPcId]) {
+      socket.emit('pc-state', roomStateCache[targetPcId]);
+    }
+    if (roomWallpaperCache[targetPcId] && roomWallpaperCache[targetPcId].wallpaper) {
+      socket.emit('command_result', {
+        type: 'WALLPAPER',
+        pcId: targetPcId,
+        roomId: targetPcId,
+        wallpaper: roomWallpaperCache[targetPcId].wallpaper,
+        cached: true,
+      });
+    }
+
+    logEvent('pair', `Mobile "${deviceName}" (${socket.id}) paired with Room "${targetPcId}"`, { mobileId: socket.id, roomId: targetPcId });
   };
 
   socket.on('mobile-connect', handleMobileConnect);
-  socket.on('connect_pc', handleMobileConnect);
-  socket.on('join_room', handleMobileConnect);
-  socket.on('register_mobile', handleMobileConnect);
-  socket.on('mobile-register', handleMobileConnect);
 
   // Allow setting or updating device name dynamically
   socket.on('set_device_name', (data) => {
@@ -478,46 +605,55 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---- Relay: mobile -> PC (all control events) ----
-  const relayToPc = (eventName, rawData) => {
-    let data = rawData;
-    if (typeof rawData === 'string') {
-      try { data = JSON.parse(rawData); } catch (_) {}
-    }
-    const pcId = mobilePcMap[socket.id];
+  // ---- Subscription-Aware Routing (e.g. Task Manager APP_LIST) ----
+  socket.on('mobile-subscribe', (rawData) => {
+    const data = parsePayload(rawData);
+    const topic = (data && (data.topic || data.type)) ? String(data.topic || data.type) : 'APP_LIST';
+    const pcId = (data && (data.roomId || data.pcId)) ? String(data.roomId || data.pcId) : mobilePcMap[socket.id];
+    if (pcId) addSubscriber(pcId, topic, socket.id);
+  });
+
+  socket.on('mobile-unsubscribe', (rawData) => {
+    const data = parsePayload(rawData);
+    const topic = (data && (data.topic || data.type)) ? String(data.topic || data.type) : 'APP_LIST';
+    const pcId = (data && (data.roomId || data.pcId)) ? String(data.roomId || data.pcId) : mobilePcMap[socket.id];
+    if (pcId) removeSubscriber(pcId, topic, socket.id);
+  });
+
+  // ---- Canonical Relay: mobile -> PC (`command`) ----
+  socket.on('command', (rawData) => {
+    const data = parsePayload(rawData);
+    const pcId = (data && (data.roomId || data.pcId)) ? String(data.roomId || data.pcId) : mobilePcMap[socket.id];
     if (!pcId || !registeredPcs[pcId]) return;
     try {
-      registeredPcs[pcId].socket.emit(eventName, data);
+      registeredPcs[pcId].socket.emit('command', data);
     } catch (err) {
-      console.error(`[ERR] Relay error for ${eventName}:`, err.message);
+      console.error('[ERR] Relay error for command:', err.message);
     }
-  };
+  });
 
-  socket.on('trackpad-move',  (d) => relayToPc('trackpad-move', d));
-  socket.on('mouse-click',    (d) => relayToPc('mouse-click',   d));
-  socket.on('mouse-scroll',   (d) => relayToPc('mouse-scroll',  d));
-  socket.on('volume-change',  (d) => relayToPc('volume-change', d));
-  socket.on('control-event',  (d) => relayToPc('control-event', d));
-  socket.on('command',        (d) => relayToPc('command',       d));
-
-  // Forward custom direct commands
-  socket.on('MOUSE_MOVE',     (d) => relayToPc('trackpad-move', d));
-  socket.on('MOUSE_CLICK',    (d) => relayToPc('mouse-click',   d));
-  socket.on('MOUSE_SCROLL',   (d) => relayToPc('mouse-scroll',  d));
-  socket.on('VOLUME_SET',     (d) => relayToPc('volume-change', d));
-  socket.on('SYSTEM_POWER',   (d) => relayToPc('control-event', { action: d?.action, ...d }));
-  socket.on('APP_ACTION',     (d) => relayToPc('control-event', d));
-  socket.on('APP_LIST',       (d) => relayToPc('control-event', { action: 'get_apps', ...d }));
-  socket.on('KEYBOARD_INPUT', (d) => relayToPc('control-event', { action: 'type_text', ...d }));
-  socket.on('device_info',    (d) => relayToPc('device_info', d));
-  socket.on('device-info',    (d) => relayToPc('device-info', d));
-  socket.on('battery',        (d) => relayToPc('battery', d));
-  socket.on('telemetry',      (d) => relayToPc('telemetry', d));
-
-  // ---- Relay: PC -> mobile (state updates, command results) ----
-  socket.on('pc-state', (data) => {
+  // ---- Canonical Relay: PC -> mobile (`pc-state`, `command_result`) ----
+  socket.on('pc-state', (rawData) => {
+    const data = parsePayload(rawData);
     const pcId = socket.data.pcId;
     if (!pcId) return;
+
+    if (data && typeof data === 'object') {
+      // Cache latest system & media state snapshot
+      roomStateCache[pcId] = {
+        ...(roomStateCache[pcId] || {}),
+        ...data,
+        pcId,
+        roomId: pcId,
+        updatedAt: new Date().toISOString(),
+      };
+      // Cache wallpaper if included in pc-state
+      const wp = data.wallpaper || data.wallpaperBase64;
+      if (typeof wp === 'string' && wp.length > 0) {
+        roomWallpaperCache[pcId] = { wallpaper: wp, updatedAt: new Date().toISOString() };
+      }
+    }
+
     for (const [mobileId, pid] of Object.entries(mobilePcMap)) {
       if (pid === pcId) {
         io.to(mobileId).emit('pc-state', data);
@@ -525,9 +661,31 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('command_result', (data) => {
+  socket.on('command_result', (rawData) => {
+    const data = parsePayload(rawData);
     const pcId = socket.data.pcId;
     if (!pcId) return;
+
+    // Cache wallpaper if received via command_result
+    if (data && typeof data === 'object' && data.type === 'WALLPAPER') {
+      const wp = data.wallpaper || data.data || data.image || data.base64;
+      if (typeof wp === 'string' && wp.length > 0) {
+        roomWallpaperCache[pcId] = { wallpaper: wp, updatedAt: new Date().toISOString() };
+      }
+    }
+
+    // Subscription-aware routing for APP_LIST frames
+    if (data && typeof data === 'object' && data.type === 'APP_LIST') {
+      const subs = roomSubscribers[pcId] && roomSubscribers[pcId].APP_LIST;
+      if (!subs || subs.size === 0) return;
+      for (const mobileId of subs) {
+        if (mobilePcMap[mobileId] === pcId) {
+          io.to(mobileId).emit('command_result', data);
+        }
+      }
+      return;
+    }
+
     for (const [mobileId, pid] of Object.entries(mobilePcMap)) {
       if (pid === pcId) {
         io.to(mobileId).emit('command_result', data);
@@ -558,6 +716,7 @@ io.on('connection', (socket) => {
         console.log(`[PC ] Unregistered: ${pcId}`);
       }
     } else if (role === 'mobile') {
+      removeAllSubscriptionsForMobile(socket.id);
       const pcId = mobilePcMap[socket.id];
       if (pcId && registeredPcs[pcId]) {
         try {
