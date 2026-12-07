@@ -674,16 +674,19 @@ io.on('connection', (socket) => {
       }
     }
 
-    // Subscription-aware routing for APP_LIST frames
+    // Subscription-aware routing for APP_LIST frames:
+    // If any mobile in this room is explicitly subscribed, route only to subscribers;
+    // otherwise fall back to all paired mobiles so one-off APP_LIST requests still work.
     if (data && typeof data === 'object' && data.type === 'APP_LIST') {
       const subs = roomSubscribers[pcId] && roomSubscribers[pcId].APP_LIST;
-      if (!subs || subs.size === 0) return;
-      for (const mobileId of subs) {
-        if (mobilePcMap[mobileId] === pcId) {
-          io.to(mobileId).emit('command_result', data);
+      if (subs && subs.size > 0) {
+        for (const mobileId of subs) {
+          if (mobilePcMap[mobileId] === pcId) {
+            io.to(mobileId).emit('command_result', data);
+          }
         }
+        return;
       }
-      return;
     }
 
     for (const [mobileId, pid] of Object.entries(mobilePcMap)) {
