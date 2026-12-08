@@ -16,7 +16,7 @@ let isRestarting = false;
 // Express middleware & static files
 // ---------------------------------------------------------------------------
 app.use(cors({ origin: '*', methods: ['GET', 'POST'] }));
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 function getLocalIp() {
@@ -189,6 +189,23 @@ app.get('/pcs/:id/wallpaper', (req, res) => {
 
 app.get('/api/pcs', (req, res) => {
   res.redirect('/pcs');
+});
+
+// PC release manifest consumed by Electron companion auto-update checker
+app.get('/api/release-manifest.json', (req, res) => {
+  const version = process.env.PC_RELEASE_VERSION || '3.3.1';
+  const notes = process.env.PC_RELEASE_NOTES || 'BeatzConnect v3.3.1: Task Manager 32x32 icons, delta icon sync, wallpaper sync, laptop battery telemetry, and DND/power control.';
+  res.json({
+    status: 'ok',
+    version,
+    tag_name: `v${version}`,
+    productName: 'BeatzConnect',
+    releaseNotes: notes,
+    downloadUrl:
+      process.env.PC_RELEASE_URL ||
+      `https://github.com/beatz-maaraz/beatzconnection-p/releases/download/v${version}/BeatzConnect%20Setup%20${version}.exe`,
+    publishedAt: process.env.PC_RELEASE_PUBLISHED_AT || '2026-12-08T00:00:00.000Z',
+  });
 });
 
 // Reset server state without killing the process
@@ -397,6 +414,9 @@ io.on('connection', (socket) => {
     const devName = String(query.mobileName || query.deviceName || query.name || query.model || `Mobile (${socket.id.slice(0, 5)})`);
     const devType = String(query.deviceType || 'mobile').toLowerCase();
     const roomId = query.roomId || query.pcId || null;
+    const qBattery = query.batteryPercentage ?? query.battery;
+    const parsedBattery = qBattery !== undefined ? Number(qBattery) : undefined;
+    const parsedCharging = query.isCharging !== undefined ? (query.isCharging === true || query.isCharging === 'true') : undefined;
     connectedMobiles[socket.id] = {
       socket,
       deviceName: devName,
@@ -405,6 +425,8 @@ io.on('connection', (socket) => {
       ip: clientIp,
       connectedAt: new Date().toISOString(),
       secretKey: handshakeSecret,
+      ...(Number.isFinite(parsedBattery) ? { batteryPercentage: parsedBattery } : {}),
+      ...(parsedCharging !== undefined ? { isCharging: parsedCharging } : {}),
     };
     socket.data.role = 'mobile';
     socket.data.deviceName = devName;
@@ -471,7 +493,10 @@ io.on('connection', (socket) => {
           mobileName: mobInfo.deviceName,
           deviceName: mobInfo.deviceName,
           deviceType: mobInfo.deviceType,
-          roomId: pcId
+          roomId: pcId,
+          ...(mobInfo.batteryPercentage !== undefined ? { batteryPercentage: mobInfo.batteryPercentage } : {}),
+          ...(mobInfo.isCharging !== undefined ? { isCharging: mobInfo.isCharging } : {}),
+          ...(mobInfo.phoneWallpaper ? { phoneWallpaper: mobInfo.phoneWallpaper } : {}),
         });
         if (roomStateCache[pcId]) {
           mobInfo.socket.emit('pc-state', roomStateCache[pcId]);
@@ -546,6 +571,19 @@ io.on('connection', (socket) => {
       ? String(data.deviceType || data.type).toLowerCase()
       : 'mobile';
 
+    const existingMob = connectedMobiles[socket.id] || {};
+    const rawBat = data && (data.batteryPercentage ?? data.battery);
+    const batteryPercentage = rawBat !== undefined && rawBat !== null && Number.isFinite(Number(rawBat))
+      ? Number(rawBat)
+      : existingMob.batteryPercentage;
+    const isCharging = (data && typeof data.isCharging === 'boolean')
+      ? data.isCharging
+      : existingMob.isCharging;
+    const rawWallpaper = data && (data.phoneWallpaper || data.wallpaper);
+    const phoneWallpaper = (typeof rawWallpaper === 'string' && rawWallpaper.length > 0)
+      ? rawWallpaper
+      : existingMob.phoneWallpaper;
+
     mobilePcMap[socket.id] = targetPcId;
     connectedMobiles[socket.id] = {
       socket,
@@ -553,8 +591,11 @@ io.on('connection', (socket) => {
       deviceType,
       pairedPcId: targetPcId,
       ip: clientIp,
-      connectedAt: (connectedMobiles[socket.id] && connectedMobiles[socket.id].connectedAt) || new Date().toISOString(),
+      connectedAt: existingMob.connectedAt || new Date().toISOString(),
       secretKey: providedSecret,
+      ...(batteryPercentage !== undefined ? { batteryPercentage } : {}),
+      ...(isCharging !== undefined ? { isCharging } : {}),
+      ...(phoneWallpaper ? { phoneWallpaper } : {}),
     };
 
     socket.data.role = 'mobile';
@@ -570,7 +611,10 @@ io.on('connection', (socket) => {
         mobileName: deviceName,
         deviceName,
         deviceType,
-        roomId: targetPcId
+        roomId: targetPcId,
+        ...(batteryPercentage !== undefined ? { batteryPercentage } : {}),
+        ...(isCharging !== undefined ? { isCharging } : {}),
+        ...(phoneWallpaper ? { phoneWallpaper } : {}),
       });
     } catch (_) {}
 
@@ -620,10 +664,32 @@ io.on('connection', (socket) => {
     if (pcId) removeSubscriber(pcId, topic, socket.id);
   });
 
-  // ---- Canonical Relay: mobile -> PC (`command`) ----
+  // ---- Canonical Relay: mobile -> PC (`command`, `control-event`, telemetry, wallpaper) ----
+  const updateMobileCacheFromPayload = (mobileId, payload) => {
+    if (!payload || typeof payload !== 'object' || !connectedMobiles[mobileId]) return;
+    const mob = connectedMobiles[mobileId];
+    if (payload.deviceName || payload.mobileName || payload.model) {
+      mob.deviceName = String(payload.deviceName || payload.mobileName || payload.model);
+    }
+    const rawBat = payload.batteryPercentage ?? payload.battery ?? payload.batteryLevel;
+    if (rawBat !== undefined && rawBat !== null && Number.isFinite(Number(rawBat))) {
+      mob.batteryPercentage = Number(rawBat);
+    }
+    if (typeof payload.isCharging === 'boolean') {
+      mob.isCharging = payload.isCharging;
+    }
+    const wp = payload.phoneWallpaper || payload.wallpaper;
+    if (typeof wp === 'string' && wp.length > 0) {
+      mob.phoneWallpaper = wp;
+    }
+  };
+
   const relayToPc = (eventName, rawData) => {
     const data = parsePayload(rawData);
-    const pcId = (data && (data.roomId || data.pcId)) ? String(data.roomId || data.pcId) : mobilePcMap[socket.id];
+    updateMobileCacheFromPayload(socket.id, data);
+    const pcId = (data && typeof data === 'object' && (data.roomId || data.pcId))
+      ? String(data.roomId || data.pcId)
+      : mobilePcMap[socket.id];
     if (!pcId || !registeredPcs[pcId]) return;
     try {
       registeredPcs[pcId].socket.emit(eventName, data);
@@ -632,13 +698,22 @@ io.on('connection', (socket) => {
     }
   };
 
-  socket.on('command',       (d) => relayToPc('command',       d));
-  socket.on('trackpad-move', (d) => relayToPc('trackpad-move', d));
-  socket.on('mouse-click',   (d) => relayToPc('mouse-click',   d));
-  socket.on('mouse-scroll',  (d) => relayToPc('mouse-scroll',  d));
-  socket.on('MOUSE_MOVE',    (d) => relayToPc('trackpad-move', d));
-  socket.on('MOUSE_CLICK',   (d) => relayToPc('mouse-click',   d));
-  socket.on('MOUSE_SCROLL',  (d) => relayToPc('mouse-scroll',  d));
+  socket.on('command',         (d) => relayToPc('command',         d));
+  socket.on('control-event',   (d) => relayToPc('control-event',   d));
+  socket.on('device_info',     (d) => relayToPc('device_info',     d));
+  socket.on('device-info',     (d) => relayToPc('device-info',     d));
+  socket.on('telemetry',       (d) => relayToPc('telemetry',       d));
+  socket.on('battery',         (d) => relayToPc('battery',         d));
+  socket.on('phone_wallpaper', (d) => relayToPc('phone_wallpaper', d));
+  socket.on('phone-wallpaper', (d) => relayToPc('phone-wallpaper', d));
+  socket.on('wallpaper',       (d) => relayToPc('wallpaper',       d));
+  socket.on('trackpad-move',   (d) => relayToPc('trackpad-move',   d));
+  socket.on('mouse-click',     (d) => relayToPc('mouse-click',     d));
+  socket.on('mouse-scroll',    (d) => relayToPc('mouse-scroll',    d));
+  socket.on('volume-change',   (d) => relayToPc('volume-change',   d));
+  socket.on('MOUSE_MOVE',      (d) => relayToPc('trackpad-move',   d));
+  socket.on('MOUSE_CLICK',     (d) => relayToPc('mouse-click',     d));
+  socket.on('MOUSE_SCROLL',    (d) => relayToPc('mouse-scroll',    d));
 
   // ---- Canonical Relay: PC -> mobile (`pc-state`, `command_result`) ----
   socket.on('pc-state', (rawData) => {
