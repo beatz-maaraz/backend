@@ -2,6 +2,7 @@ const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const { Server } = require('socket.io');
+const { WebSocketServer } = require('ws');
 const net = require('net');
 const path = require('path');
 const os = require('os');
@@ -814,6 +815,90 @@ io.on('connection', (socket) => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Raw WebSocket Server (/ws) using `ws`
+// Maintains persistent connections, routes messages to specific client IDs,
+// and broadcasts status updates.
+// ---------------------------------------------------------------------------
+const wss = new WebSocketServer({ server, path: '/ws' });
+/** @type {Map<string, import('ws').WebSocket>} */
+const wsClients = new Map();
+
+function broadcastWsStatus(event, extra = {}) {
+  const payload = JSON.stringify({
+    type: 'status_update',
+    event,
+    onlineClients: Array.from(wsClients.keys()),
+    count: wsClients.size,
+    timestamp: new Date().toISOString(),
+    ...extra,
+  });
+  for (const client of wsClients.values()) {
+    if (client.readyState === 1) {
+      try { client.send(payload); } catch (_) {}
+    }
+  }
+}
+
+wss.on('connection', (ws, req) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const clientId = url.searchParams.get('clientId') || `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  ws.clientId = clientId;
+  ws.isAlive = true;
+  wsClients.set(clientId, ws);
+
+  logEvent('connect', `WS client connected: ${clientId}`, { clientId });
+  ws.send(JSON.stringify({ type: 'connected', clientId, onlineClients: Array.from(wsClients.keys()) }));
+  broadcastWsStatus('client_joined', { clientId });
+
+  ws.on('pong', () => { ws.isAlive = true; });
+
+  ws.on('message', (raw) => {
+    const msg = parsePayload(raw.toString());
+    if (!msg || typeof msg !== 'object') return;
+
+    const targetId = msg.targetId || msg.to;
+    if (targetId) {
+      const target = wsClients.get(String(targetId));
+      if (target && target.readyState === 1) {
+        target.send(JSON.stringify({
+          type: msg.type || 'message',
+          from: clientId,
+          targetId,
+          payload: msg.payload ?? msg.data ?? msg,
+        }));
+      } else {
+        ws.send(JSON.stringify({ type: 'error', message: `Client not found: ${targetId}` }));
+      }
+      return;
+    }
+
+    if (msg.type === 'broadcast') {
+      broadcastWsStatus('broadcast', { from: clientId, payload: msg.payload ?? msg.data });
+    }
+  });
+
+  ws.on('close', () => {
+    wsClients.delete(clientId);
+    logEvent('disconnect', `WS client disconnected: ${clientId}`, { clientId });
+    broadcastWsStatus('client_left', { clientId });
+  });
+});
+
+// Heartbeat interval to keep persistent WS connections alive
+const wsHeartbeat = setInterval(() => {
+  for (const [id, ws] of wsClients.entries()) {
+    if (!ws.isAlive) {
+      ws.terminate();
+      wsClients.delete(id);
+      continue;
+    }
+    ws.isAlive = false;
+    try { ws.ping(); } catch (_) {}
+  }
+}, 30000);
+wss.on('close', () => clearInterval(wsHeartbeat));
 
 // ---------------------------------------------------------------------------
 // Start server
