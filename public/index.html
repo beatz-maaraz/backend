@@ -2258,6 +2258,27 @@
     // Initial check & 2.5s auto-poll
     checkServer();
     setInterval(checkServer, 2500);
+
+    // Layer real-time WebSocket status updates (/ws) without disrupting polling
+    function connectStatusWebSocket() {
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${window.location.host}/ws?clientId=dashboard-${Math.random().toString(36).slice(2, 7)}`;
+      try {
+        const ws = new WebSocket(wsUrl);
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'status_update') {
+              checkServer();
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          setTimeout(connectStatusWebSocket, 3000);
+        };
+      } catch (_) {}
+    }
+    connectStatusWebSocket();
   </script>
 </body>
 </html>

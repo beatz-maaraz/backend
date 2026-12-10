@@ -471,6 +471,7 @@ io.on('connection', (socket) => {
 
     socket.emit('pc-registered', { pcId, roomId: pcId });
     logEvent('pair', `PC registered: ID=${pcId} Name="${pcName}" Type="${deviceType}"`, { pcId, pcName });
+    broadcastWsStatus('pc_online', { pcId, pcName, deviceType, registeredPcs: Object.keys(registeredPcs) });
 
     // Auto-pair / re-acknowledge any mobile already waiting in this roomId
     for (const [mobileSocketId, mobInfo] of Object.entries(connectedMobiles)) {
@@ -634,6 +635,7 @@ io.on('connection', (socket) => {
     }
 
     logEvent('pair', `Mobile "${deviceName}" (${socket.id}) paired with Room "${targetPcId}"`, { mobileId: socket.id, roomId: targetPcId });
+    broadcastWsStatus('mobile_online', { mobileId: socket.id, deviceName, roomId: targetPcId });
   };
 
   socket.on('mobile-connect', handleMobileConnect);
@@ -801,6 +803,7 @@ io.on('connection', (socket) => {
         }
         delete registeredPcs[pcId];
         console.log(`[PC ] Unregistered: ${pcId}`);
+        broadcastWsStatus('pc_offline', { pcId, registeredPcs: Object.keys(registeredPcs) });
       }
     } else if (role === 'mobile') {
       removeAllSubscriptionsForMobile(socket.id);
@@ -812,6 +815,7 @@ io.on('connection', (socket) => {
       }
       delete mobilePcMap[socket.id];
       delete connectedMobiles[socket.id];
+      broadcastWsStatus('mobile_offline', { mobileId: socket.id, roomId: pcId || null });
     }
   });
 });
