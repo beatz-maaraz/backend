@@ -825,9 +825,20 @@ io.on('connection', (socket) => {
 // Maintains persistent connections, routes messages to specific client IDs,
 // and broadcasts status updates.
 // ---------------------------------------------------------------------------
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ noServer: true });
 /** @type {Map<string, import('ws').WebSocket>} */
 const wsClients = new Map();
+
+server.on('upgrade', (req, socket, head) => {
+  try {
+    const pathname = new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname;
+    if (pathname === '/ws') {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    }
+  } catch (_) {}
+});
 
 function broadcastWsStatus(event, extra = {}) {
   const payload = JSON.stringify({
